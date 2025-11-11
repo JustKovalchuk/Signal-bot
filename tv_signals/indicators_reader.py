@@ -1,6 +1,6 @@
 import math
 
-from tv_signals.signal_types import *
+from tv_signals.signal_types import Signal, NeutralSignal, LongSignal, ShortSignal
 from tv_signals.price_parser import PriceData
 from utils import interval_convertor
 

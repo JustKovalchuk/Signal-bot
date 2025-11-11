@@ -1,0 +1,65 @@
+{
+    "currencies": [
+        {
+            "symbol": "EUR/USD",
+            "exchange": "OANDA",
+            "puncts": 1.0e-05,
+            "is_in_use": 0
+        },
+        {
+            "symbol": "AUD/CAD",
+            "exchange": "OANDA",
+            "puncts": 1.0e-05,
+            "is_in_use": 1
+        },
+        {
+            "symbol": "AUD/USD",
+            "exchange": "OANDA",
+            "puncts": 1.0e-05,
+            "is_in_use": 0
+        },
+        {
+            "symbol": "EUR/JPY",
+            "exchange": "OANDA",
+            "puncts": 0.001,
+            "is_in_use": 0
+        },
+        {
+            "symbol": "EUR/CAD",
+            "exchange": "OANDA",
+            "puncts": 1.0e-05,
+            "is_in_use": 0
+        }
+        ,
+        {
+            "symbol": "AUD/CHF",
+            "exchange": "OANDA",
+            "puncts": 1.0e-05,
+            "is_in_use": 0
+        },
+        {
+            "symbol": "GBP/USD",
+            "exchange": "OANDA",
+            "puncts": 1.0e-05,
+            "is_in_use": 0
+        },
+        {
+            "symbol": "AUD/JPY",
+            "exchange": "OANDA",
+            "puncts": 0.001,
+            "is_in_use": 0
+        },
+        {
+            "symbol": "GBP/AUD",
+            "exchange": "OANDA",
+            "puncts": 1.0e-05,
+            "is_in_use": 0
+        },
+        {
+            "symbol": "BTC/USD",
+            "exchange": "COINBASE",
+            "puncts": 0.01,
+            "is_in_use": 0
+        }
+    ]
+}

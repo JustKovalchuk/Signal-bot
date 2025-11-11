@@ -1,16 +1,18 @@
-from utils.file_manager import *
-from user_status_type import UserStatusType
+from utils.file_manager import read_file
+from users.user_status_type import UserStatusType
 
 import config
 
 from aiogram import types
 
 
-def get_language_file():
+def read_language_file():
     return read_file("language.json")
 
+def get_translation(language, text):
+    return languageFile[language][text]
 
-languageFile = get_language_file()
+languageFile = read_language_file()
 
 
 select_language_text = "Select language:"

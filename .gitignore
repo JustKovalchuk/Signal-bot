@@ -189,4 +189,4 @@ config.ini
 
 currencies_data
 signals
-users/*.db
+data/*.db

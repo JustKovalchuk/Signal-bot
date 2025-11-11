@@ -2,10 +2,11 @@ import time
 from datetime import datetime
 from icecream import ic
 
+from tv_signals.price_parser import PriceData
 from tv_signals.price_updater import FCSForexPriceUpdater
 from tv_signals.analizer import NewMultitimeframeAnalizer
-from tv_signals.analized_signals_table import AnalyzedSignalsTable
-from tv_signals.signal_types import *
+from tv_signals.models.analized_signals_model import AnalyzedSignalsTable
+from tv_signals.signal_types import Signal
 
 from utils import interval_convertor
 from utils.time import origin_date, now_time

@@ -1,7 +1,6 @@
 from tv_signals.indicators_reader import (VolumeIndicator, SuperOrderBlockIndicator, ScalpProIndicator,
                                           NadarayaWatsonIndicator, UMAIndicator, OBVolumeIndicator)
-from tv_signals.signal_types import *
-from tv_signals.signal_types import Signal
+from tv_signals.signal_types import Signal, NeutralSignal, LongSignal, ShortSignal
 from tv_signals.price_parser import PriceData
 
 from utils.interval_convertor import my_interval_to_int
@@ -37,10 +36,10 @@ def get_deal_time_intervals(intervals):
 
 
 class Analizer:
-    def analize_func(self, df, pd) -> (bool, Signal, str):
+    def analize_func(self, df, pd) -> (bool, Signal, str): # type: ignore
         return False, NeutralSignal(), "error"
 
-    def analize(self, df, pd) -> (bool, Signal, str):
+    def analize(self, df, pd) -> (bool, Signal, str): # type: ignore
         has_signal, signal, debug_text = self.analize_func(df, pd)
         # print("debug:", debug_text)
         return has_signal, signal, debug_text
@@ -71,7 +70,7 @@ class MultitimeframeAnalizer(Analizer):
 
         return long_signals_count, short_signals_count, long_intervals, short_intervals
 
-    def analize_func(self, parent_dfs, pds) -> (bool, Signal, str, int):
+    def analize_func(self, parent_dfs, pds) -> (bool, Signal, str, int): # type: ignore
         pds_dfs = dict(zip(pds, parent_dfs))
         sob_long_count, sob_short_count, sob_long_intervals, sob_short_intervals = self.analize_multitimeframe(pds_dfs, self.sob)
         has_signal = False
@@ -93,7 +92,7 @@ class MultitimeframeAnalizer(Analizer):
 
         return has_signal, signal, debug_text, deal_time
 
-    def analize(self, parent_dfs, pds) -> (bool, Signal, str, int):
+    def analize(self, parent_dfs, pds) -> (bool, Signal, str, int): # type: ignore
         has_signal, signal, debug, deal_time = self.analize_func(parent_dfs, pds)
         debug += f" time_now {now_time()}"
 
@@ -128,7 +127,7 @@ class NewMultitimeframeAnalizer(Analizer):
 
         return long_signals_count, short_signals_count, long_intervals, short_intervals, debugs
 
-    def analize_func(self, parent_dfs, pds) -> (bool, Signal, str, int):
+    def analize_func(self, parent_dfs, pds) -> (bool, Signal, str, int): # type: ignore
         pds_dfs = dict(zip(pds, parent_dfs))
 
         sob_long_count, sob_short_count, sob_long_intervals, sob_short_intervals, sob_debugs = self.analize_multitimeframe(pds_dfs, self.sob)
@@ -159,7 +158,7 @@ class NewMultitimeframeAnalizer(Analizer):
 
         return has_signal, signal, debug_text, deal_time
 
-    def analize(self, parent_dfs, pds) -> (bool, Signal, str, int):
+    def analize(self, parent_dfs, pds) -> (bool, Signal, str, int): # type: ignore
         has_signal, signal, debug_text, deal_time = self.analize_func(parent_dfs, pds)
         # print(debug_text)
         return has_signal, signal, debug_text, deal_time
@@ -169,7 +168,7 @@ class MainAnalizer(Analizer):
     def __init__(self, successful_indicators_count):
         self.successful_indicators_count = successful_indicators_count
 
-    def analize_func(self, df, pd) -> (bool, Signal, str):
+    def analize_func(self, df, pd) -> (bool, Signal, str): # type: ignore
         volume_ind = VolumeIndicator(df, df.open, df.close, df.high, df.low)
         sp_ind = ScalpProIndicator(df, df.open, df.close, df.high, df.low)
         uma_ind = UMAIndicator(df, df.open, df.close, df.high, df.low)
@@ -212,7 +211,7 @@ class MainAnalizer(Analizer):
 
 
 class NoDeltaSOBAnalizer(Analizer):
-    def analize_func(self, df, pd: PriceData) -> (bool, Signal, str):
+    def analize_func(self, df, pd: PriceData) -> (bool, Signal, str): # type: ignore
         sob_ind = SuperOrderBlockIndicator(df, df.open, df.close, df.high, df.low, pd, include_delta=False)
 
         signal = sob_ind.get_signal()
@@ -221,7 +220,7 @@ class NoDeltaSOBAnalizer(Analizer):
 
 
 class SOBAnalizer(Analizer):
-    def analize_func(self, df, pd: PriceData) -> (bool, Signal, str):
+    def analize_func(self, df, pd: PriceData) -> (bool, Signal, str): # type: ignore
         sob_ind = SuperOrderBlockIndicator(df, df.open, df.close, df.high, df.low, pd)
 
         signal = sob_ind.get_signal()
@@ -230,7 +229,7 @@ class SOBAnalizer(Analizer):
 
 
 class VOBAnalizer(Analizer):
-    def analize_func(self, df, pd: PriceData) -> (bool, Signal, str):
+    def analize_func(self, df, pd: PriceData) -> (bool, Signal, str): # type: ignore
         alt_pd = PriceData(pd.symbol, pd.exchange, OBVolumeIndicator.get_alt_interval(pd.interval))
         alt_df = alt_pd.get_saved_chart_data(5000)
         vob_ind = OBVolumeIndicator(df, alt_df, df.open, df.close, df.high, df.low, pd)
@@ -239,12 +238,12 @@ class VOBAnalizer(Analizer):
         has_signal = not(signal.type == NeutralSignal().type)
         return has_signal, signal, debug
 
-    def analize(self, df, pd) -> (bool, Signal, str):
+    def analize(self, df, pd) -> (bool, Signal, str): # type: ignore
         return self.analize_func(df, pd)
 
 
 class VolumeAnalizer(Analizer):
-    def analize_func(self, df, pd) -> (bool, Signal, str):
+    def analize_func(self, df, pd) -> (bool, Signal, str): # type: ignore
         volume_ind = VolumeIndicator(df, df.open, df.close, df.high, df.low)
         signal = volume_ind.get_signal()
         has_signal = not(signal.type == NeutralSignal())
@@ -252,7 +251,7 @@ class VolumeAnalizer(Analizer):
 
 
 class SPAnalizer(Analizer):
-    def analize_func(self, df, pd) -> (bool, Signal, str):
+    def analize_func(self, df, pd) -> (bool, Signal, str): # type: ignore
         sp_ind = ScalpProIndicator(df, df.open, df.close, df.high, df.low)
         signal = sp_ind.get_signal()
         has_signal = not(signal.type == NeutralSignal())
@@ -260,7 +259,7 @@ class SPAnalizer(Analizer):
 
 
 class UMAAnalizer(Analizer):
-    def analize_func(self, df, pd) -> (bool, Signal, str):
+    def analize_func(self, df, pd) -> (bool, Signal, str): # type: ignore
         uma_ind = UMAIndicator(df, df.open, df.close, df.high, df.low)
         signal = uma_ind.get_signal()
         has_signal = not(signal.type == NeutralSignal())
@@ -268,7 +267,7 @@ class UMAAnalizer(Analizer):
 
 
 class NWAnalizer(Analizer):
-    def analize_func(self, df, pd) -> (bool, Signal, str):
+    def analize_func(self, df, pd) -> (bool, Signal, str): # type: ignore
         nw_ind = NadarayaWatsonIndicator(df, df.open, df.close, df.high, df.low)
         signal = nw_ind.get_signal()
         has_signal = not(signal.type == NeutralSignal())

@@ -3,17 +3,19 @@ from abc import ABC, abstractmethod
 
 import config
 
+import sqlite3
+
 from utils.time import datetime_to_str, now_time, secs_to_date
 import market_info
-from db_modul import *
-from user_status_type import UserStatusType
+from db_connector.db_modul import get_connection
+from users.user_status_type import UserStatusType
 from menu_text import pocket_option_text
 
 from pandas import read_sql_query, to_datetime
 
 from my_debuger import debug_error, debug_info
 
-from po_api.auto_register_model import Account
+from po_api.models.account_model import Account
 
 startLanguage = "none"
 
@@ -44,6 +46,12 @@ class GenericUser(ABC):
 
     def has_language(self):
         return self.language != startLanguage
+
+    def has_start_language(self):
+        return self.language == startLanguage
+    
+    def reset_language(self):
+        self.set_language(startLanguage)
 
 
 class User(GenericUser):
@@ -84,7 +92,8 @@ class User(GenericUser):
 
     @staticmethod
     def create_table():
-        cursor = db_connection.cursor()
+        connection = get_connection()
+        cursor = connection.cursor()
         try:
             cursor.execute(f"""
                             CREATE TABLE IF NOT EXISTS {User.__tablename__} (
@@ -94,7 +103,7 @@ class User(GenericUser):
                                 FOREIGN KEY(account_id) REFERENCES {Account.__tablename__}(id)
                             )
                         """)
-            db_connection.commit()
+            connection.commit()
         except sqlite3.Error as error:
             print(f"Error create_managers_table: ", error)
 
@@ -103,7 +112,7 @@ class User(GenericUser):
         try:
             sql_query = f"SELECT * FROM {User.__tablename__} WHERE id = {id}"
 
-            df = read_sql_query(sql_query, db_connection)
+            df = read_sql_query(sql_query, get_connection())
 
             if len(df) == 0:
                 return None
@@ -127,7 +136,8 @@ class User(GenericUser):
             return None
 
     def add_user(self, id, full_name, tag):
-        cursor = db_connection.cursor()
+        connection = get_connection()
+        cursor = connection.cursor()
 
         try:
             cursor.execute(f"SELECT * FROM {User.__tablename__} WHERE id = ?", (id,))
@@ -144,15 +154,16 @@ class User(GenericUser):
                     id, full_name, tag, startLanguage, UserStatusType.none_status.value,
                     None, False, None, "none", datetime_to_str(now_time()), False
                 ))
-                db_connection.commit()
+                connection.commit()
         except sqlite3.Error as error:
             debug_error(error, f"Error add user with {id}")
 
     def set_language(self, new_language):
-        cursor = db_connection.cursor()
+        connection = get_connection()
+        cursor = connection.cursor()
         try:
             cursor.execute(f"UPDATE {User.__tablename__} SET language = ? WHERE id = ?", (new_language, self.id))
-            db_connection.commit()
+            connection.commit()
             self.language = new_language
         except sqlite3.Error as error:
             debug_error(error, f"Error change language {self.id}")
@@ -161,13 +172,15 @@ class User(GenericUser):
         return self.status == status.value
 
     def set_status(self, status: UserStatusType):
-        cursor = db_connection.cursor()
+        connection = get_connection()
+        cursor = connection.cursor()
         cursor.execute(f"UPDATE {User.__tablename__} SET status = ? WHERE id = ?", (status.value, self.id))
-        db_connection.commit()
+        connection.commit()
         self.status = status.value
 
     def remove(self):
-        cursor = db_connection.cursor()
+        connection = get_connection()
+        cursor = connection.cursor()
         try:
             cursor.execute(f'''
                 SELECT name, account_id, status FROM {User.__tablename__}
@@ -179,7 +192,7 @@ class User(GenericUser):
                 cursor.execute(f'''UPDATE {User.__tablename__} SET status = ?
                     WHERE id = ? AND status = ?
                 ''', (UserStatusType.none_status.value, self.id, UserStatusType.deposit_status.value))
-                db_connection.commit()
+                connection.commit()
                 self.status = UserStatusType.none_status.value
                 return True
             else:
@@ -189,7 +202,8 @@ class User(GenericUser):
             return False
 
     def set_trial(self):
-        cursor = db_connection.cursor()
+        connection = get_connection()
+        cursor = connection.cursor()
         try:
             trial_end_date = market_info.get_trial_end_date()
             cursor.execute(f'''
@@ -197,7 +211,7 @@ class User(GenericUser):
                 SET had_trial_status = 1, before_trial_status = status, status = ?, trial_end_date = ?
                 WHERE id = ?
             ''', (UserStatusType.trial_status.value, trial_end_date, self.id))
-            db_connection.commit()
+            connection.commit()
 
             self.before_trial_status = self.status
             self.status = UserStatusType.trial_status.value
@@ -211,28 +225,31 @@ class User(GenericUser):
         return self.tag != "none"
 
     def set_tag(self, tag):
-        cursor = db_connection.cursor()
+        connection = get_connection()
+        cursor = connection.cursor()
         try:
             cursor.execute(f"UPDATE {User.__tablename__} SET tag = ? WHERE id = ?", (tag, self.id))
-            db_connection.commit()
+            connection.commit()
             self.tag = tag
         except sqlite3.Error as error:
             debug_error(error, f"Error set tag")
 
     def set_account_id(self, account_id):
         try:
-            cursor = db_connection.cursor()
+            connection = get_connection()
+            cursor = connection.cursor()
             cursor.execute(f"UPDATE {User.__tablename__} SET account_id = ? WHERE id = ?", (account_id, self.id))
-            db_connection.commit()
+            connection.commit()
             self.account_id = account_id
         except sqlite3.Error as e:
             debug_error(e, error_name=f"Error update account_id {self.id}")
 
     def set_allow_signal(self, flag):
-        cursor = db_connection.cursor()
+        connection = get_connection()
+        cursor = connection.cursor()
         try:
             cursor.execute(f"UPDATE {User.__tablename__} SET get_next_signal = ? WHERE id = ?", (flag, self.id))
-            db_connection.commit()
+            connection.commit()
             self.is_signal_allowed = flag
         except sqlite3.Error as error:
             debug_error(error, f"Error set_next_signal_status")
@@ -240,8 +257,9 @@ class User(GenericUser):
     @staticmethod
     def get_users_ids_with_status(status: UserStatusType):
         try:
+            connection = get_connection()
             sql_query = f"SELECT * FROM {User.__tablename__} WHERE status = '{status.value}'"
-            users_df = read_sql_query(sql_query, db_connection)
+            users_df = read_sql_query(sql_query, connection)
             return users_df["id"].values.tolist()
         except sqlite3.Error as error:
             debug_error(error, f"Error get users with status '{status.value}'")
@@ -259,11 +277,12 @@ class User(GenericUser):
     @staticmethod
     def get_user_with_status_no_po(status: UserStatusType):
         try:
+            connection = get_connection()
             sql_query = (f"SELECT {User.__tablename__}.id "
                          f"FROM {User.__tablename__} "
                          f"INNER JOIN {Account.__tablename__} ON {User.__tablename__}.account_id = {Account.__tablename__}.id "
                          f"WHERE {User.__tablename__}.status = '{status.value}' AND {Account.__tablename__}.type <> '{pocket_option_text}'")
-            users_df = read_sql_query(sql_query, db_connection)
+            users_df = read_sql_query(sql_query, connection)
             users_ids_with_status = users_df["id"].values.tolist()
             has_users_with_status = len(users_ids_with_status) > 0
             result_user = users_ids_with_status[0] if has_users_with_status else None
@@ -273,14 +292,15 @@ class User(GenericUser):
             return False, None
 
     def remove_trial(self):
-        cursor = db_connection.cursor()
+        connection = get_connection()
+        cursor = connection.cursor()
         try:
             cursor.execute(f'''
                 UPDATE {User.__tablename__}
                 SET status = before_trial_status, before_trial_status = ?
                 WHERE id = ?
             ''', (UserStatusType.none_status.value, self.id))
-            db_connection.commit()
+            connection.commit()
             self.status = self.before_trial_status
             self.before_trial_status = UserStatusType.none_status.value
         except sqlite3.Error as error:
@@ -289,8 +309,9 @@ class User(GenericUser):
     @staticmethod
     def get_users_with_account_id(account_id):
         try:
+            connection = get_connection()
             sql_query = f"SELECT * FROM {User.__tablename__} WHERE account_id = '{account_id}'"
-            users_df = read_sql_query(sql_query, db_connection)
+            users_df = read_sql_query(sql_query, connection)
             user_ids = users_df["id"].values.tolist()
             users = [User(user_id, None, None) for user_id in user_ids]
             return users
@@ -300,21 +321,23 @@ class User(GenericUser):
 
 
 def set_user_time(user_id, new_time):
-    cursor = db_connection.cursor()
+    connection = get_connection()
+    cursor = connection.cursor()
     try:
         cursor.execute(f"UPDATE {User.__tablename__} SET time = ? WHERE id = ?", (new_time, user_id))
-        db_connection.commit()
+        connection.commit()
     except sqlite3.Error as error:
         debug_error(error, f"Error set user time {user_id}")
 
 
 def get_users_groups_ids(groups_count, users_in_group_count, delay_second):
+    connection = get_connection()
     statuses = [UserStatusType.deposit_status.value, UserStatusType.trial_status.value]
     sql_query = f"""
         SELECT * FROM {User.__tablename__} 
         WHERE (status IN {tuple(statuses)} OR id IN {tuple(config.tester_ids)}) AND get_next_signal = {True} 
         ORDER BY time """
-    users_df = read_sql_query(sql_query, db_connection)
+    users_df = read_sql_query(sql_query, connection)
 
     all_users_count = groups_count * users_in_group_count
     if len(users_df) > all_users_count:
@@ -344,7 +367,8 @@ def get_users_groups_ids(groups_count, users_in_group_count, delay_second):
 
 
 def get_users_strings():
-    cursor = db_connection.cursor()
+    connection = get_connection()
+    cursor = connection.cursor()
 
     users_strings_list = []
     users_data = []
@@ -432,6 +456,3 @@ def next_user_strings(users_for_print_count, manager_id):
 
 def get_current_users_data(manager_id):
     return current_users_data_dict.get(manager_id, [])
-
-
-User.create_table()

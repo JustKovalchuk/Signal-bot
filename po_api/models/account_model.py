@@ -1,6 +1,6 @@
 import sqlite3
 
-from db_modul import get_connection
+from db_connector.db_modul import get_connection
 
 
 class Account:
@@ -56,6 +56,3 @@ class Account:
         cursor = connection.cursor()
         cursor.execute(f"UPDATE {Account.__tablename__} SET is_registered = 1, is_deposited = 1 WHERE id = ?", (id,))
         connection.commit()
-
-
-Account.create_table()

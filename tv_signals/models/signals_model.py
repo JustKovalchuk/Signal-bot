@@ -1,4 +1,4 @@
-from db_modul import db_connection
+from db_connector.db_modul import db_connection
 
 from utils.time import datetime_to_secs
 
@@ -6,7 +6,7 @@ from sqlite3 import Error
 
 from my_debuger import debug_error, debug_info
 
-from tv_signals.currencies_model import CurrenciesModel
+from tv_signals.models.currencies_model import CurrenciesModel
 
 table_name = "completedSignals"
 
@@ -72,7 +72,7 @@ class SignalsTable:
 
 
 def update_signals():
-    from tv_signals.analized_signals_table import table_name as analized_table_name
+    from tv_signals.models.analized_signals_model import table_name as analized_table_name
     cursor = db_connection.cursor()
     try:
         cursor.execute(f"""
@@ -91,11 +91,3 @@ def update_signals():
         debug_error(error, f"Error update SignalsTable")
 
 
-SignalsTable.create_table()
-# SignalsTable.add_sended_signal(PriceData("AUD", "OANDA", Interval.in_1_minute), 4, datetime_to_secs(now_time()), datetime_to_secs(now_time()), "long", 1, 2, True)
-# print(SignalsTable.get_all_data())
-# start_time = datetime_to_secs(now_time())
-# stop_time = datetime_to_secs(now_time() - timedelta(days=1))
-# print(start_time)
-# print(stop_time)
-# print(SignalsTable.get_profit_data_in_period(start_time, start_time))

@@ -1,16 +1,18 @@
 import asyncio
+from typing import List
 
 import config
 
-from manager_module import *
-from menu_text import *
+from users.manager_module import ManagerUser
+from users.user import User
+from menu_text import get_translation, get_markup_with_status
 
 from aiogram import Bot
 from aiogram.utils.exceptions import BotBlocked, UserDeactivated
 
 from my_debuger import debug_error
 
-from user_status_type import UserStatusType
+from users.user_status_type import UserStatusType
 
 bot = Bot(token=config.BOT_TOKEN)
 
@@ -34,7 +36,7 @@ async def send_message_to_user(user_id, text, markup=None):
     return None
 
 
-async def send_message_to_users(users_ids: [], text):
+async def send_message_to_users(users_ids: List, text):
     send_signal_message_tasks = []
     for user_id in users_ids:
         t = asyncio.create_task(send_message_to_user(user_id, text))
@@ -60,7 +62,7 @@ async def send_photo_text_message_to_user(user_instance, img_path, text=" ", mar
     if len(args) > 0:
         input_text = args.copy()
         for i, arg in enumerate(args):
-            input_text[i] = languageFile[user_instance.language][arg]
+            input_text[i] = get_translation(user_instance.language, arg)
         text = text.format(*input_text)
     try:
         with open(img_path, "rb") as file:
@@ -76,7 +78,7 @@ async def send_photo_text_message_to_user(user_instance, img_path, text=" ", mar
         debug_error(e)
 
 
-async def send_photo_text_message_to_users(users_ids: [], img_path, text=" ", args=[]):
+async def send_photo_text_message_to_users(users_ids: List, img_path, text=" ", args=[]):
     send_signal_message_tasks = []
     for user_id in users_ids:
         user_instance = create_user(user_id, None, None)
@@ -100,7 +102,7 @@ async def open_menu(message, menu_markup, answer_text="none"):
 
 
 async def accept_registration_po(user: User):
-    message_to_user = languageFile[user.language]["accept_id_message_text"]
+    message_to_user = get_translation(user.language, "accept_id_message_text")
 
     user.set_status(UserStatusType.id_status)
     markup = get_markup_with_status(user.id, user.language, user.status)
@@ -108,7 +110,7 @@ async def accept_registration_po(user: User):
 
 
 async def reject_registration_po(user: User):
-    message_to_user = languageFile[user.language]["reject_id_message_text"]
+    message_to_user = get_translation(user.language, "reject_id_message_text")
 
     user.set_status(UserStatusType.none_status)
     markup = get_markup_with_status(user.id, user.language, user.status)
@@ -116,7 +118,7 @@ async def reject_registration_po(user: User):
 
 
 async def accept_deposit_po(user: User):
-    message_to_user = languageFile[user.language]["accept_deposit_message_text"]
+    message_to_user = get_translation(user.language, "accept_deposit_message_text")
 
     user.set_status(UserStatusType.deposit_status)
     markup = get_markup_with_status(user.id, user.language, user.status)
@@ -124,7 +126,7 @@ async def accept_deposit_po(user: User):
 
 
 async def reject_deposit_po(user: User):
-    message_to_user = languageFile[user.language]["reject_deposit_message_text"]
+    message_to_user = get_translation(user.language, "reject_deposit_message_text")
 
     user.set_status(UserStatusType.id_status)
     markup = get_markup_with_status(user.id, user.language, user.status)

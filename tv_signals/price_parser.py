@@ -1,3 +1,4 @@
+from typing import List
 import time
 import json
 from datetime import datetime, timedelta
@@ -9,13 +10,13 @@ from tv_signals.interval import Interval
 from pandas import DataFrame, read_sql_query
 
 import sqlite3
-from db_modul import db_connection
+from db_connector.db_modul import db_connection
 from tv_signals.price_updater import TVDatafeedPriceUpdater, FCSForexPriceUpdater
 
 from my_debuger import debug_error, debug_info
 from utils.interval_convertor import my_interval_to_string
 
-from tv_signals.currencies_model import CurrenciesModel
+from tv_signals.models.currencies_model import CurrenciesModel
 
 trade_pause_wait_time = 600
 
@@ -100,7 +101,7 @@ class PriceData:
         db_connection.commit()
 
 
-def update_prices(symbols: [str], exchanges: [str], periods: [str], price_updater: FCSForexPriceUpdater):
+def update_prices(symbols: List[str], exchanges: List[str], periods: List[str], price_updater: FCSForexPriceUpdater):
     result = True
     my_dict = {}
     for period in periods:

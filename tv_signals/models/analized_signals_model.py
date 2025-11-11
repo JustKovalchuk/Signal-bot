@@ -1,6 +1,6 @@
-from db_modul import db_connection
+from db_connector.db_modul import db_connection
 from tv_signals.price_parser import PriceData
-from tv_signals.currencies_model import CurrenciesModel
+from tv_signals.models.currencies_model import CurrenciesModel
 
 from pandas import read_sql_query
 from sqlite3 import Error
@@ -82,9 +82,6 @@ class AnalyzedSignalsTable:
             db_connection.commit()
         except Error as error:
             debug_error(error, f"Error set_all_checked")
-
-
-AnalyzedSignalsTable.create_table()
 
 
 def update_currencies():
