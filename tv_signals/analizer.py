@@ -40,8 +40,7 @@ class Analizer:
         return False, NeutralSignal(), "error"
 
     def analize(self, df, pd) -> (bool, Signal, str): # type: ignore
-        has_signal, signal, debug_text = self.analize_func(df, pd)
-        # print("debug:", debug_text)
+        has_signal, signal, debug_text  = self.analize_func(df, pd)
         return has_signal, signal, debug_text
 
 
@@ -149,12 +148,12 @@ class NewMultitimeframeAnalizer(Analizer):
 
         deal_time = get_deal_time_intervals(intervals_for_dealtime)
 
-        debug_text = f"""\n\nПроверка сигнала:
-                        \tЕсть ли сигнал: {has_signal}
-                        \tПоказания индикаторов: long_sob_count{sob_long_count} short_sob_count{sob_short_count} long_vob_count{vob_long_count} short_vob_count{vob_short_count}
-                        \t\t * SOB -> long {sob_long_intervals} short {sob_short_intervals}
-                        \t\t * VOB -> long {vob_long_intervals} short {vob_short_intervals}
-                        \n vob debugs{vob_debugs}"""
+        debug_text = (f"\n\nПроверка сигнала:\t"
+                    f"\nЕсть ли сигнал: {has_signal}" 
+                    f"\n\tПоказания индикаторов: long_sob_count{sob_long_count} short_sob_count{sob_short_count} long_vob_count{vob_long_count} short_vob_count{vob_short_count}"
+                    f"\n\t\t * SOB -> long {sob_long_intervals} short {sob_short_intervals}" 
+                    f"\n\t\t * VOB -> long {vob_long_intervals} short {vob_short_intervals}"
+                    f"\n\n vob debugs{vob_debugs}")
 
         return has_signal, signal, debug_text, deal_time
 
@@ -230,7 +229,9 @@ class SOBAnalizer(Analizer):
 
 class VOBAnalizer(Analizer):
     def analize_func(self, df, pd: PriceData) -> (bool, Signal, str): # type: ignore
-        alt_pd = PriceData(pd.symbol, pd.exchange, OBVolumeIndicator.get_alt_interval(pd.interval))
+        # alt_pd = PriceData(pd.symbol, pd.exchange, OBVolumeIndicator.get_alt_interval(pd.interval))
+        alt_pd = PriceData(pd.symbol, pd.exchange, pd.interval)
+
         alt_df = alt_pd.get_saved_chart_data(5000)
         vob_ind = OBVolumeIndicator(df, alt_df, df.open, df.close, df.high, df.low, pd)
 
@@ -246,9 +247,12 @@ class VolumeAnalizer(Analizer):
     def analize_func(self, df, pd) -> (bool, Signal, str): # type: ignore
         volume_ind = VolumeIndicator(df, df.open, df.close, df.high, df.low)
         signal = volume_ind.get_signal()
-        has_signal = not(signal.type == NeutralSignal())
+
+        has_signal = not(isinstance(signal, NeutralSignal))
         return has_signal, signal, "no debug"
 
+    def analize(self, df, pd):
+        return *super().analize(df, pd), get_deal_time_intervals([pd.interval])
 
 class SPAnalizer(Analizer):
     def analize_func(self, df, pd) -> (bool, Signal, str): # type: ignore

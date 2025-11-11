@@ -58,7 +58,7 @@ class FCSForexPriceUpdater:
         if self.req_count >= self.max_req_count:
             debug_error(Exception(), f"ERROR Max req count limit per day reached {self.max_req_count}")
             return None
-        res_url = f"{self.base_url}list?type=forex&access_key={self.token}"
+        res_url = f"{self.base_url}list?type=forex&symbol=all_forex&access_key={self.token}"
 
         self.req_count += 1
         res = requests.get(res_url)
@@ -84,12 +84,12 @@ class FCSForexPriceUpdater:
 #     def __init__(self, token, max_req_count):
 #         super().__init__(token, max_req_count)
 #         self.base_url = "https://fcsapi.com/api-v3/crypto/"
-#
+
 #     def download_price_data(self, symbols, period, level):
 #         if self.req_count >= self.max_req_count:
 #             debug_error(Exception(), f"ERROR Max req count limit per day reached {self.max_req_count}")
 #             return None
-#
+
 #         i = 0
 #         res = ""
 #         for symbol in symbols:
@@ -98,14 +98,14 @@ class FCSForexPriceUpdater:
 #             self.req_count += 1
 #             res += ", " + requests.get(res_url).text
 #         return res
-#
+
 #     def show_all_currencies(self):
 #         if self.req_count >= self.max_req_count:
 #             debug_error(Exception(), f"ERROR Max req count limit per day reached {self.max_req_count}")
 #             return None
-#
+
 #         res_url = f"{self.base_url}list?type=crypto&access_key={self.token}"
-#
+
 #         self.req_count += 1
 #         res = requests.get(res_url)
 #         return res.text

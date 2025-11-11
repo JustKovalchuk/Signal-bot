@@ -26,7 +26,9 @@ class SignalsTable:
                                 close_time         TEXT,
                                 open_price         REAL,
                                 close_price        REAL,
-                                is_profit          INTEGER
+                                is_profit          INTEGER,
+                                open_price_date    TEXT,
+                                close_price_date   TEXT
                             )
                         """)
         except Error as error:

@@ -157,6 +157,37 @@ async def start_command(message):
 
     await send_photo_text_message_to_user(user_instance, start_img_path, msg_text, markup)
 
+@dp.message_handler(commands="api_currencies")
+async def api_currencies_command(message):
+    if not (message.from_user.id in config.managers_ids):
+        return
+    
+    response_text = current_price_updater.show_all_currencies()
+    data = json.loads(response_text)
+
+    print(data["response"])
+    symbols = [item["symbol"] for item in data["response"]]
+    # print(symbols)
+
+    symbols_text = ",".join(symbols)
+
+    MAX_MESSAGE_LENGTH = 4096
+    for i in range(0, len(symbols_text), MAX_MESSAGE_LENGTH):
+        await message.answer(symbols_text[i:i + MAX_MESSAGE_LENGTH])
+
+
+@dp.message_handler(commands="api_request_check")
+async def api_request_check_command(message):
+    if not (message.from_user.id in config.managers_ids):
+        return
+    
+    for period in periods:
+        is_ok, res, url = current_price_updater.download_price_data([symbols[0]], period, 1)
+        print(f"is_ok={is_ok},\n res={res},\n url={url}\n\n\n")
+    
+    await message.answer("ok")
+
+
 
 @dp.message_handler(commands="language")
 async def open_language_command(message):
@@ -270,7 +301,7 @@ async def remove_user_command(call: types.CallbackQuery):
     await remove_last_user_manage_message(user_instance.id)
 
 
-# @dp.message_handler(commands="trial")
+@dp.message_handler(commands="trial")
 async def get_trial_command(message):
     user_instance = User(message.from_user.id, message.from_user.full_name, message.from_user.username)
     if user_instance.has_status(UserStatusType.deposit_status) or user_instance.id in config.managers_ids:
@@ -554,7 +585,7 @@ def handle_signal_msg_controller(analyzed_signal_id, signal, msg, pd: PriceData,
             debug_msg = "delay: " + str(delay) + "; analize_time: " + str(t1) + "; send_msg_time: " + str(t2)
             await send_message_to_users(config.managers_ids, debug_msg)
         except Exception as e:
-            debug_error(e)
+            debug_error(e, "Error send debug msg")
 
         debug_temp(f"open signal {pd.symbol} {pd.interval}")
         close_signal_message, is_profit, open_price, close_price, open_price_date, close_price_date = await signal_maker.close_position(
@@ -610,7 +641,7 @@ def is_stop_send_signals():
                     debug_info(f"wait for signal {str(cont)} {str(datetime_to_secs(now_time()))}")
                     result = True
     except Exception as e:
-        debug_error(e)
+        debug_error(e, "Can`t send error")
     return result
 
 
@@ -669,7 +700,8 @@ class AnalyzePair:
         self.additional_pds = [PriceData(symbol, exchange, interval_group.additional[i]) for i in range(len(interval_group.additional))]
 
     def get_all_pds(self):
-        return list(set([self.main_pd, *self.parent_pds]))
+        res = list(set([self.main_pd, *self.parent_pds]))
+        return res
 
 
 def analyze_loop(analyze_pairs: List[AnalyzePair], pds: List[PriceData], symbols: List[str], exchanges: List[str], periods: List[str]):
@@ -717,21 +749,20 @@ def main():
 
     multiprocessing.freeze_support()
 
-    intervals = [Interval.in_1_minute, Interval.in_5_minute, Interval.in_15_minute, Interval.in_30_minute, Interval.in_1_hour, Interval.in_2_hour]
-    currencies = CurrenciesModel.get_all_in_use()
-
-    groups = [IntervalGroup(Interval.in_5_minute, [Interval.in_15_minute, Interval.in_1_hour],
-                            additional=[Interval.in_1_minute, Interval.in_5_minute, Interval.in_5_minute]),
-              IntervalGroup(Interval.in_5_minute, [Interval.in_30_minute, Interval.in_2_hour],
-                            additional=[Interval.in_1_minute, Interval.in_5_minute, Interval.in_15_minute])]
+    groups = [IntervalGroup(Interval.in_5_minute, [], additional=[]),
+              IntervalGroup(Interval.in_15_minute, [], additional=[]),
+              IntervalGroup(Interval.in_1_hour, [], additional=[])]
+        # [IntervalGroup(Interval.in_5_minute, [Interval.in_15_minute, Interval.in_1_hour],
+        #         additional=[Interval.in_5_minute, Interval.in_5_minute, Interval.in_5_minute])]
+        # [IntervalGroup(Interval.in_5_minute, [Interval.in_15_minute, Interval.in_1_hour],
+        #             additional=[Interval.in_1_minute, Interval.in_5_minute, Interval.in_5_minute]),
+        # IntervalGroup(Interval.in_5_minute, [Interval.in_30_minute, Interval.in_2_hour],
+        #             additional=[Interval.in_1_minute, Interval.in_5_minute, Interval.in_15_minute])]
 
     analyze_pairs = [AnalyzePair(groups[group_index], currency[0], currency[1]) for currency in currencies for
                      group_index in range(len(groups))]
     pds = [PriceData(currency[0], currency[1], interval) for currency in currencies for interval in intervals]
 
-    symbols = [currency[0] for currency in currencies]
-    exchanges = [currency[1] for currency in currencies]
-    periods = ["1m", "5m", "15m", "30m", "1h", "2h"]
     multiprocessing.Process(target=analyze_loop, args=(analyze_pairs, pds, symbols, exchanges, periods)).start()
     multiprocessing.Process(target=signals_message_sender_controller).start()
     multiprocessing.Process(target=flask_main).start()
@@ -753,9 +784,11 @@ if __name__ == '__main__':
     db_init(data)
 
 
-    intervals = [Interval.in_1_minute, Interval.in_5_minute, Interval.in_15_minute, Interval.in_30_minute, Interval.in_1_hour, Interval.in_2_hour]
+    intervals = [Interval.in_5_minute, Interval.in_15_minute, Interval.in_1_hour]
+        #[Interval.in_1_minute, Interval.in_5_minute, Interval.in_15_minute, Interval.in_30_minute, Interval.in_1_hour, Interval.in_2_hour]
     currencies = CurrenciesModel.get_all_in_use()
     symbols = [currency[0] for currency in currencies]
     exchanges = [currency[1] for currency in currencies]
-    periods = ["1m", "5m", "15m", "30m", "1h", "2h"]
+    periods = ["5m", "15m", "1h"]
+        #["1m", "5m", "15m", "30m", "1h", "2h"]
     main()

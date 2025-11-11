@@ -31,7 +31,7 @@ async def send_message_to_user(user_id, text, markup=None):
     except UserDeactivated:
         pass
     except Exception as e:
-        debug_error(e)
+        debug_error(e, "send_message_to_user")
 
     return None
 
@@ -75,7 +75,7 @@ async def send_photo_text_message_to_user(user_instance, img_path, text=" ", mar
     except UserDeactivated:
         pass
     except Exception as e:
-        debug_error(e)
+        debug_error(e, "send_photo_text_message_to_user")
 
 
 async def send_photo_text_message_to_users(users_ids: List, img_path, text=" ", args=[]):
