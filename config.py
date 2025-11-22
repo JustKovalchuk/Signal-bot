@@ -5,22 +5,25 @@ config = configparser.ConfigParser()
 config.read("config.ini")
 
 BOT_TOKEN = config["BOT"]["Token"]
-FOREX_DATA_TOKEN = config["MARKET"]["Token"]
 SEARCH_ANALYZED_SIGNALS_DELAY = config["BOT"].getint("SearchAnalyzedSignalsDelay")
 
-signal_search_delay = config["MESSAGES"].getint("SignalSearchDelay", fallback=60)
-reset_seis_wait_time = config["MESSAGES"].getint("ResetSeisWaitTime", fallback=600)
+FOREX_DATA_TOKEN = config["MARKET"]["Token"]
 
-users_for_print_count = config["GENERAL"].getint("UsersForPrintCount", fallback=15)
+MIN_TIMEZONE_HOURS = config["MARKET"].getint("MinTimeZoneHours", 10)
+MAX_TIMEZONE_HOURS = config["MARKET"].getint("MaxTimeZoneHours", 23)
+TRIAL_DAYS = config["MARKET"].getint("TrialDays", 1)
 
-send_msg_delay = config["GENERAL"].getfloat("SendMsgDelay", fallback=0.1)
-send_msg_repeat_count = config["GENERAL"].getint("SendMsgRepeatCount", fallback=50)
-send_msg_group_count = config["GENERAL"].getint("SendMsgGroupCount", fallback=20)
+SIGNAL_SEARCH_DELAY = config["MESSAGES"].getint("SignalSearchDelay", fallback=60)
+RESET_SEIS_WAIT_TIME = config["MESSAGES"].getint("ResetSeisWaitTime", fallback=600)
 
+USERS_FOR_PRINT_COUNT = config["GENERAL"].getint("UsersForPrintCount", fallback=15)
+SEND_MSG_DELAY = config["GENERAL"].getfloat("SendMsgDelay", fallback=0.1)
+SEND_MSG_REPEAT_COUNT = config["GENERAL"].getint("SendMsgRepeatCount", fallback=50)
+SEND_MSG_GROUP_COUNT = config["GENERAL"].getint("SendMsgGroupCount", fallback=20)
 
-manager_username = config["ADMIN"]["ManagerUsername"]
-tester_ids = json.loads(config.get("ADMIN", "TesterIds"))
-managers_ids = json.loads(config.get("ADMIN", "ManagersIds"))
-manager_url = f"https://t.me/{manager_username[1:]}"
+MINIMAL_DEPOSIT = config["GENERAL"].getint("MinimalDepositAmount")
 
-minimal_deposit = config["GENERAL"].getint("MinimalDeposit")
+MANAGER_USERNAME = config["ADMIN"]["ManagerUsername"]
+TESTER_IDS = json.loads(config.get("ADMIN", "TesterIds"))
+MANAGERS_IDS = json.loads(config.get("ADMIN", "ManagersIds"))
+MANAGER_URL = f"https://t.me/{MANAGER_USERNAME[1:]}"

@@ -21,14 +21,15 @@ select_language_ru = "русский"
 select_language_hin = "हिंदी"
 
 pocket_option_text = "Pocket Option"
+olymp_trade_text = "Olymp Trade"
 iq_cent_text = "IQ Cent"
 binarium_text = "Binarium"
 
 
 def get_select_id_type_markup():
     select_id_markup = types.ReplyKeyboardMarkup(resize_keyboard=True, keyboard=[
-        [types.KeyboardButton(pocket_option_text), types.KeyboardButton(iq_cent_text),
-         types.KeyboardButton(binarium_text)]
+        [types.KeyboardButton(olymp_trade_text),types.KeyboardButton(pocket_option_text), 
+         types.KeyboardButton(iq_cent_text), types.KeyboardButton(binarium_text)]
     ])
     return select_id_markup
 
@@ -110,7 +111,7 @@ def get_users_markup(languageCode):
 
 
 def get_markup_with_status(user_id, user_language, status: UserStatusType):
-    if user_id in config.managers_ids:
+    if user_id in config.MANAGERS_IDS:
         return get_manager_markup(user_language)
     else:
         if status in [UserStatusType.none_status.value]:

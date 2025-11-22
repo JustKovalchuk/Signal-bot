@@ -22,8 +22,7 @@ from users.user_status_type import UserStatusType
 from users.user import User, next_user_strings, prev_user_strings, get_current_users_data, get_users_groups_ids
 from users.manager_module import ManagerUser, ManagerStatusType
 
-from po_api.main import flask_main
-from po_api.models.account_model import Account
+from postback_api.models.account_model import Account
 
 # from menu_text import *
 import menu_text
@@ -35,7 +34,7 @@ from menu_text import (get_translation, get_empty_markup,
 from utils import interval_convertor
 from utils.time import now_time, timedelta, datetime_to_secs, is_new_day, str_to_datetime
 from utils.interval_convertor import my_interval_to_int
-from utils.general import is_valid_pocket_option_id, is_valid_binarium_id, is_valid_iq_cent_id
+from utils.general import is_valid_olymp_trade_id, is_valid_pocket_option_id, is_valid_binarium_id, is_valid_iq_cent_id
 
 from aiogram import Dispatcher
 
@@ -45,7 +44,7 @@ from my_debuger import debug_error, debug_info, debug_temp
 
 from utils.bot_utils import (bot, create_user, send_photo_text_message_to_users, send_photo_text_message_to_user,
                              open_menu, send_message_to_user, send_message_to_users,
-                             accept_registration_po, reject_registration_po, accept_deposit_po, reject_deposit_po)
+                             accept_registration_postback, reject_registration_postback, accept_deposit_postback, reject_deposit_postback)
 
 from db_connector.db_init import db_init
 
@@ -113,9 +112,9 @@ async def show_users_list_to_user(user_instance, is_next=True):
 
     users_to_show = []
     if is_next:
-        users_to_show = next_user_strings(config.users_for_print_count, user_instance.id)
+        users_to_show = next_user_strings(config.USERS_FOR_PRINT_COUNT, user_instance.id)
     else:
-        users_to_show = prev_user_strings(config.users_for_print_count, user_instance.id)
+        users_to_show = prev_user_strings(config.USERS_FOR_PRINT_COUNT, user_instance.id)
 
     for user_to_show in users_to_show:
         print_str += "\n" + user_to_show
@@ -139,7 +138,7 @@ async def start_command(message):
     if user_instance.has_status(UserStatusType.wait_id_input_status):
         user_instance.set_status(UserStatusType.none_status)
 
-    if user_instance.id in config.managers_ids:
+    if user_instance.id in config.MANAGERS_IDS:
         markup = get_manager_markup(user_instance.language)
     else:
         markup = get_markup_with_status(user_id, user_instance.language, user_instance.status)
@@ -159,7 +158,7 @@ async def start_command(message):
 
 @dp.message_handler(commands="api_currencies")
 async def api_currencies_command(message):
-    if not (message.from_user.id in config.managers_ids):
+    if not (message.from_user.id in config.MANAGERS_IDS):
         return
     
     response_text = current_price_updater.show_all_currencies()
@@ -178,7 +177,7 @@ async def api_currencies_command(message):
 
 @dp.message_handler(commands="api_request_check")
 async def api_request_check_command(message):
-    if not (message.from_user.id in config.managers_ids):
+    if not (message.from_user.id in config.MANAGERS_IDS):
         return
     
     for period in periods:
@@ -201,8 +200,8 @@ async def open_language_command(message):
 
 @dp.message_handler(commands="start_test")
 async def start_test_command(message):
-    if message.from_user.id in config.tester_ids:
-        if message.from_user.id in config.tester_ids:
+    if message.from_user.id in config.TESTER_IDS:
+        if message.from_user.id in config.TESTER_IDS:
             msg = message.text.split(" ")[-1]
             if msg.isdigit():
                 with open("data/test.txt", "w") as file:
@@ -211,7 +210,7 @@ async def start_test_command(message):
 
 @dp.message_handler(commands="stop_test")
 async def stop_test_command(message):
-    if message.from_user.id in config.tester_ids:
+    if message.from_user.id in config.TESTER_IDS:
         with open("data/test.txt", "w") as file:
             file.write("0")
 
@@ -220,7 +219,7 @@ async def stop_test_command(message):
 async def check_deposit_command(message):
     msg_user = message.from_user
     user_instance = create_user(msg_user.id, msg_user.full_name, msg_user.username)
-    if user_instance.id in config.managers_ids:
+    if user_instance.id in config.MANAGERS_IDS:
         return
 
     if user_instance.has_status(UserStatusType.id_status):
@@ -228,16 +227,17 @@ async def check_deposit_command(message):
         user_instance.set_status(UserStatusType.wait_deposit_status)
 
     account = Account.get_by_id(user_instance.account_id)
-    if account.type == menu_text.pocket_option_text and not Account.get_by_id(user_instance.account_id).is_deposited:
-        await reject_deposit_po(user_instance)
+    is_auto_deposit_detect = account.type == menu_text.olymp_trade_text or account.type == menu_text.pocket_option_text
+    if (is_auto_deposit_detect and not Account.get_by_id(user_instance.account_id).is_deposited):
+        await reject_deposit_postback(user_instance)
     else:
         if Account.get_by_id(user_instance.account_id).is_deposited:
-            await accept_deposit_po(user_instance)
+            await accept_deposit_postback(user_instance)
 
 
 @dp.message_handler(commands="addAccount")
 async def add_account_command(message: types.Message):
-    if not(message.from_user.id in config.managers_ids):
+    if not(message.from_user.id in config.MANAGERS_IDS):
         return
 
     id = message.text.split(" ")[-1]
@@ -246,7 +246,7 @@ async def add_account_command(message: types.Message):
     users = User.get_users_with_account_id(account.id)
     for u in users:
         try:
-            await accept_deposit_po(u)
+            await accept_deposit_postback(u)
         except Exception as e:
             print(e)
 
@@ -255,13 +255,13 @@ async def add_account_command(message: types.Message):
 
 @dp.message_handler(commands="addUser")
 async def add_user_command(message: types.Message):
-    if not (message.from_user.id in config.managers_ids):
+    if not (message.from_user.id in config.MANAGERS_IDS):
         return
 
     id = message.text.split(" ")[-1]
     user = User(id, None, None)
     try:
-        await accept_deposit_po(user)
+        await accept_deposit_postback(user)
     except Exception as e:
         print(e)
 
@@ -281,6 +281,7 @@ async def remove_user_command(call: types.CallbackQuery):
         if user_to_remove.has_status(UserStatusType.trial_status):
             await bot.send_message(user_instance.id, get_translation(user_instance.language,"cant_remove_trial_user_text"))
         else:
+            Account.reset(user_to_remove.account_id)
             is_user_removed = user_to_remove.remove()
             user_string = f"{user_to_remove.full_name} | {user_to_remove.account_id} | {user_to_remove.status}"
             if is_user_removed:
@@ -290,7 +291,7 @@ async def remove_user_command(call: types.CallbackQuery):
                 await bot.send_message(user_to_remove.id, text=get_translation(user_to_remove.language, "delete_vip_user_text"),
                                        reply_markup=get_no_vip_markup(user_to_remove.language))
                 await bot.send_message(user_to_remove.id, text=get_translation(user_to_remove.language, 
-                                                         "contact_manager_text") + "\n" + config.manager_url)
+                                                         "contact_manager_text") + "\n" + config.MANAGER_URL)
             else:
                 await bot.send_message(user_instance.id,
                                        get_translation(user_instance.language, "cant_remove_user_text"))
@@ -304,7 +305,7 @@ async def remove_user_command(call: types.CallbackQuery):
 @dp.message_handler(commands="trial")
 async def get_trial_command(message):
     user_instance = User(message.from_user.id, message.from_user.full_name, message.from_user.username)
-    if user_instance.has_status(UserStatusType.deposit_status) or user_instance.id in config.managers_ids:
+    if user_instance.has_status(UserStatusType.deposit_status) or user_instance.id in config.MANAGERS_IDS:
         await send_message_to_user(user_instance.id, get_translation(user_instance.language, "cant_get_trial_error_text"))
         return
     elif user_instance.had_trial_status:
@@ -319,7 +320,7 @@ async def get_trial_command(message):
 @dp.message_handler(commands="users")
 async def users_list_command(message):
     global last_user_list_message
-    if message.from_user.id in config.managers_ids:
+    if message.from_user.id in config.MANAGERS_IDS:
         await remove_last_user_list_message(message.from_user.id)
         await remove_last_user_manage_message(last_user_manage_message.get(message.chat.id))
 
@@ -413,10 +414,12 @@ async def user_handle_media(message: types.Message, user_instance: User):
         user_instance.set_tag(message.from_user.username)
 
     if message.text == get_translation(user_instance.language, "contact_manager"):
-        await message.answer(get_translation(user_instance.language, "contact_manager_text") + "\n" + config.manager_url)
+        await message.answer(get_translation(user_instance.language, "contact_manager_text") + "\n" + config.MANAGER_URL)
     elif user_instance.has_status(UserStatusType.wait_id_input_status):
-        if message.text in [menu_text.binarium_text, menu_text.pocket_option_text, menu_text.iq_cent_text]:
-            if message.text == menu_text.binarium_text:
+        if message.text in [menu_text.olymp_trade_text, menu_text.binarium_text, menu_text.pocket_option_text, menu_text.iq_cent_text]:
+            if message.text == menu_text.olymp_trade_text:
+                user_instance.set_status(UserStatusType.wait_id_input_ot_status)
+            elif message.text == menu_text.binarium_text:
                 user_instance.set_status(UserStatusType.wait_id_input_binarium_status)
             elif message.text == menu_text.pocket_option_text:
                 user_instance.set_status(UserStatusType.wait_id_input_po_status)
@@ -430,14 +433,20 @@ async def user_handle_media(message: types.Message, user_instance: User):
                             get_translation(user_instance.language, "wait_id_text") + f"({platform})")
         else:
             await message.answer(get_translation(user_instance.language, "wrong_id_type"))
+    elif user_instance.has_status(UserStatusType.wait_id_input_ot_status):
+        await handle_id_input(message, user_instance, is_valid_olymp_trade_id, menu_text.olymp_trade_text)
+        if Account.get_by_id(user_instance.account_id).is_registered:
+            await accept_registration_postback(user_instance)
+        else:
+            await reject_registration_postback(user_instance)
     elif user_instance.has_status(UserStatusType.wait_id_input_binarium_status):
         await handle_id_input(message, user_instance, is_valid_binarium_id, menu_text.binarium_text)
     elif user_instance.has_status(UserStatusType.wait_id_input_po_status):
         await handle_id_input(message, user_instance, is_valid_pocket_option_id, menu_text.pocket_option_text)
         if Account.get_by_id(user_instance.account_id).is_registered:
-            await accept_registration_po(user_instance)
+            await accept_registration_postback(user_instance)
         else:
-            await reject_registration_po(user_instance)
+            await reject_registration_postback(user_instance)
     elif user_instance.has_status(UserStatusType.wait_id_input_iq_cent_status):
         await handle_id_input(message, user_instance, is_valid_iq_cent_id, menu_text.iq_cent_text)
     elif message.text == get_translation(user_instance.language, "vip_status_info"):
@@ -445,7 +454,7 @@ async def user_handle_media(message: types.Message, user_instance: User):
             await open_menu(message, get_vip_markup(user_instance.language),
                             get_translation(user_instance.language, "you_have_vip_text"))
         else:
-            await message.answer(get_translation(user_instance.language, "for_vip_text").format(min_deposit=config.minimal_deposit))
+            await message.answer(get_translation(user_instance.language, "for_vip_text").format(min_deposit=config.MINIMAL_DEPOSIT))
     elif message.text == get_translation(user_instance.language, "check_id_text"):
         if user_instance.has_status(UserStatusType.deposit_status):
             await open_menu(message, get_vip_markup(user_instance.language),
@@ -481,7 +490,7 @@ async def handle_media(message: types.Message):
             await start_command(message)
             return
 
-    if user_instance.id in config.managers_ids:
+    if user_instance.id in config.MANAGERS_IDS:
         await manager_handle_media(message, user_instance)
     else:
         await user_handle_media(message, user_instance)
@@ -571,11 +580,11 @@ def handle_signal_msg_controller(analyzed_signal_id, signal, msg, pd: PriceData,
         t1 = str_to_datetime(start_analyze_time)
         user_signal_delay = (deal_time + 3) * 60
 
-        users_groups = get_users_groups_ids(config.send_msg_repeat_count, config.send_msg_group_count, user_signal_delay)
+        users_groups = get_users_groups_ids(config.SEND_MSG_REPEAT_COUNT, config.SEND_MSG_GROUP_COUNT, user_signal_delay)
 
-        for i in range(0, config.send_msg_repeat_count):
+        for i in range(0, config.SEND_MSG_REPEAT_COUNT):
             await send_photo_text_message_to_users(users_groups[i], signal.photo_path, msg, args=["signal_min_text"])
-            await asyncio.sleep(config.send_msg_delay)
+            await asyncio.sleep(config.SEND_MSG_DELAY)
 
         t2 = now_time()
         delay = t2 - t1
@@ -583,7 +592,7 @@ def handle_signal_msg_controller(analyzed_signal_id, signal, msg, pd: PriceData,
 
         try:
             debug_msg = "delay: " + str(delay) + "; analize_time: " + str(t1) + "; send_msg_time: " + str(t2)
-            await send_message_to_users(config.managers_ids, debug_msg)
+            await send_message_to_users(config.MANAGERS_IDS, debug_msg)
         except Exception as e:
             debug_error(e, "Error send debug msg")
 
@@ -592,10 +601,10 @@ def handle_signal_msg_controller(analyzed_signal_id, signal, msg, pd: PriceData,
             open_position_price, signal, pd, deal_time, current_price_updater)
         img_path = "./img/profit.jpg" if is_profit else "./img/loss.jpg"
 
-        for i in range(0, config.send_msg_repeat_count):
+        for i in range(0, config.SEND_MSG_REPEAT_COUNT):
             await send_photo_text_message_to_users(users_groups[i], img_path, close_signal_message,
                                                    args=["signal_deal_text", "signal_min_text"])
-            await asyncio.sleep(config.send_msg_delay)
+            await asyncio.sleep(config.SEND_MSG_DELAY)
 
         for group in users_groups:
             for user in group:
@@ -619,7 +628,7 @@ async def check_trial_users():
             markup = get_markup_with_status(user_id, u.language, u.status)
             await send_message_to_user(user_id, get_translation(u.language, "ended_trial_text"), markup)
             if u.has_status(UserStatusType.none_status):
-                await send_message_to_user(user_id, get_translation(u.language, "for_vip_text").format(min_deposit=config.minimal_deposit))
+                await send_message_to_user(user_id, get_translation(u.language, "for_vip_text").format(min_deposit=config.MINIMAL_DEPOSIT))
             elif u.has_status(UserStatusType.id_status):
                 await send_message_to_user(user_id, get_translation(u.language, "accept_id_message_text"))
             elif u.has_status(UserStatusType.deposit_status):
@@ -676,8 +685,8 @@ def signals_message_sender_controller():
                                     args=(df["id"][0], signal, df["msg"][0], pd, df["open_price"][0], int(df["deal_time"][0]),
                                           df["start_analize_time"][0]), daemon=True).start()
 
-            debug_temp(f"wait for new signal search... ({config.signal_search_delay} s)")
-            await asyncio.sleep(config.signal_search_delay)
+            debug_temp(f"wait for new signal search... ({config.SIGNAL_SEARCH_DELAY} s)")
+            await asyncio.sleep(config.SIGNAL_SEARCH_DELAY)
 
             AnalyzedSignalsTable.set_all_checked()
 
@@ -765,7 +774,8 @@ def main():
 
     multiprocessing.Process(target=analyze_loop, args=(analyze_pairs, pds, symbols, exchanges, periods)).start()
     multiprocessing.Process(target=signals_message_sender_controller).start()
-    multiprocessing.Process(target=flask_main).start()
+    # now callback appi must run in separate terminal
+    # multiprocessing.Process(target=flask_main).start() 
 
     executor.start_polling(dp, skip_updates=True)
 

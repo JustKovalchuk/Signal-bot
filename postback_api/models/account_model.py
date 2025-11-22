@@ -56,3 +56,10 @@ class Account:
         cursor = connection.cursor()
         cursor.execute(f"UPDATE {Account.__tablename__} SET is_registered = 1, is_deposited = 1 WHERE id = ?", (id,))
         connection.commit()
+
+    @staticmethod
+    def reset(id):
+        connection = get_connection()
+        cursor = connection.cursor()
+        cursor.execute(f"UPDATE {Account.__tablename__} SET is_registered = 0, is_deposited = 0 WHERE id = ?", (id,))
+        connection.commit()

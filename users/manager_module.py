@@ -5,7 +5,7 @@ from db_connector.db_modul import get_connection
 from users.user import GenericUser, User
 from users.user_status_type import ManagerStatusType
 
-from po_api.models.account_model import Account
+from postback_api.models.account_model import Account
 
 from my_debuger import debug_error, debug_info
 

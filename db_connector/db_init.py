@@ -3,7 +3,7 @@ from tv_signals.models.analized_signals_model import AnalyzedSignalsTable
 from tv_signals.models.signals_model import SignalsTable
 from users.user import User
 from users.manager_module import ManagerUser
-from po_api.models.account_model import Account
+from postback_api.models.account_model import Account
 import json
 
 

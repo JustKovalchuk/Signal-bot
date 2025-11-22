@@ -9,13 +9,13 @@ from utils.time import datetime_to_str, now_time, secs_to_date
 import market_info
 from db_connector.db_modul import get_connection
 from users.user_status_type import UserStatusType
-from menu_text import pocket_option_text
+import menu_text
 
 from pandas import read_sql_query, to_datetime
 
 from my_debuger import debug_error, debug_info
 
-from po_api.models.account_model import Account
+from postback_api.models.account_model import Account
 
 startLanguage = "none"
 
@@ -273,7 +273,7 @@ class User(GenericUser):
         result_user = users_ids_with_status[0] if has_users_with_status else None
 
         return has_users_with_status, result_user
-
+    
     @staticmethod
     def get_user_with_status_no_po(status: UserStatusType):
         try:
@@ -281,7 +281,7 @@ class User(GenericUser):
             sql_query = (f"SELECT {User.__tablename__}.id "
                          f"FROM {User.__tablename__} "
                          f"INNER JOIN {Account.__tablename__} ON {User.__tablename__}.account_id = {Account.__tablename__}.id "
-                         f"WHERE {User.__tablename__}.status = '{status.value}' AND {Account.__tablename__}.type <> '{pocket_option_text}'")
+                         f"WHERE {User.__tablename__}.status = '{status.value}' AND {Account.__tablename__}.type NOT IN ('{menu_text.pocket_option_text}', '{menu_text.olymp_trade_text}')")
             users_df = read_sql_query(sql_query, connection)
             users_ids_with_status = users_df["id"].values.tolist()
             has_users_with_status = len(users_ids_with_status) > 0
@@ -335,7 +335,7 @@ def get_users_groups_ids(groups_count, users_in_group_count, delay_second):
     statuses = [UserStatusType.deposit_status.value, UserStatusType.trial_status.value]
     sql_query = f"""
         SELECT * FROM {User.__tablename__} 
-        WHERE (status IN {tuple(statuses)} OR id IN {tuple(config.tester_ids)}) AND get_next_signal = {True} 
+        WHERE (status IN {tuple(statuses)} OR id IN {tuple(config.TESTER_IDS)}) AND get_next_signal = {True} 
         ORDER BY time """
     users_df = read_sql_query(sql_query, connection)
 

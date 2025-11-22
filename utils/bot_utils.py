@@ -89,7 +89,7 @@ async def send_photo_text_message_to_users(users_ids: List, img_path, text=" ", 
 
 
 def create_user(id, full_name, username):
-    if id in config.managers_ids:
+    if id in config.MANAGERS_IDS:
         user_instance = ManagerUser(id, full_name, username)
     else:
         user_instance = User(id, full_name, username)
@@ -101,7 +101,7 @@ async def open_menu(message, menu_markup, answer_text="none"):
     await message.answer(answer_text, reply_markup=menu_markup)
 
 
-async def accept_registration_po(user: User):
+async def accept_registration_postback(user: User):
     message_to_user = get_translation(user.language, "accept_id_message_text")
 
     user.set_status(UserStatusType.id_status)
@@ -109,7 +109,7 @@ async def accept_registration_po(user: User):
     await send_message_to_user(user.id, message_to_user, markup)
 
 
-async def reject_registration_po(user: User):
+async def reject_registration_postback(user: User):
     message_to_user = get_translation(user.language, "reject_id_message_text")
 
     user.set_status(UserStatusType.none_status)
@@ -117,7 +117,7 @@ async def reject_registration_po(user: User):
     await send_message_to_user(user.id, message_to_user, markup)
 
 
-async def accept_deposit_po(user: User):
+async def accept_deposit_postback(user: User):
     message_to_user = get_translation(user.language, "accept_deposit_message_text")
 
     user.set_status(UserStatusType.deposit_status)
@@ -125,7 +125,7 @@ async def accept_deposit_po(user: User):
     await send_message_to_user(user.id, message_to_user, markup)
 
 
-async def reject_deposit_po(user: User):
+async def reject_deposit_postback(user: User):
     message_to_user = get_translation(user.language, "reject_deposit_message_text")
 
     user.set_status(UserStatusType.id_status)

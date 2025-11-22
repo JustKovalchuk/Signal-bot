@@ -1,8 +1,11 @@
 from icecream import ic
 
 
+def is_valid_olymp_trade_id(id_str: str) -> bool:
+    return id_str.isdigit()
+
 def is_valid_pocket_option_id(id_str: str) -> bool:
-    return len(id_str) == 8 and id_str.isdigit()
+    return id_str.isdigit() and len(id_str) >= 8 and len(id_str) <= 10
 
 
 def is_valid_iq_cent_id(id_str: str) -> bool:
