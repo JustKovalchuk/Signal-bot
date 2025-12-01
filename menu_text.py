@@ -1,6 +1,8 @@
 from utils.file_manager import read_file
 from users.user_status_type import UserStatusType
 
+from enum import Enum
+
 import config
 
 from aiogram import types
@@ -20,17 +22,26 @@ select_language_eng = "english"
 select_language_ru = "русский"
 select_language_hin = "हिंदी"
 
-pocket_option_text = "Pocket Option"
-olymp_trade_text = "Olymp Trade"
-iq_cent_text = "IQ Cent"
-binarium_text = "Binarium"
+class BrokerName(Enum):
+    POCKET_OPTION = "Pocket Option"
+    OLYMP_TRADE = "Olymp Trade"
+    IQ_CENT = "IQ Cent"
+    BINARIUM = "Binarium"
+
+    @classmethod
+    def all_names(cls):
+        """Returns a list of all broker names (string values)."""
+        return [member.value for member in cls]
 
 
 def get_select_id_type_markup():
     select_id_markup = types.ReplyKeyboardMarkup(resize_keyboard=True, keyboard=[
-        [types.KeyboardButton(olymp_trade_text),types.KeyboardButton(pocket_option_text), 
-         types.KeyboardButton(iq_cent_text), types.KeyboardButton(binarium_text)]
+        [types.KeyboardButton(BrokerName.OLYMP_TRADE.value)]
     ])
+    # select_id_markup = types.ReplyKeyboardMarkup(resize_keyboard=True, keyboard=[
+    #     [types.KeyboardButton(BrokerName.OLYMP_TRADE.value),types.KeyboardButton(BrokerName.POCKET_OPTION.value), 
+    #      types.KeyboardButton(BrokerName.IQ_CENT.value), types.KeyboardButton(BrokerName.BINARIUM.value)]
+    # ])
     return select_id_markup
 
 

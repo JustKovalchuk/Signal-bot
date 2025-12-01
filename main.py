@@ -22,11 +22,11 @@ from users.user_status_type import UserStatusType
 from users.user import User, next_user_strings, prev_user_strings, get_current_users_data, get_users_groups_ids
 from users.manager_module import ManagerUser, ManagerStatusType
 
+from postback_api.api_main import flask_main, start_api
 from postback_api.models.account_model import Account
 
-# from menu_text import *
 import menu_text
-from menu_text import (get_translation, get_empty_markup,
+from menu_text import (BrokerName, get_translation, get_empty_markup,
     get_users_markup, get_select_language_markup, get_manager_markup, get_markup_with_status, 
     get_accept_reject_markup, get_select_id_type_markup, get_statistics_period_markup,
     get_no_vip_markup, get_half_vip_markup, get_vip_markup)
@@ -227,7 +227,7 @@ async def check_deposit_command(message):
         user_instance.set_status(UserStatusType.wait_deposit_status)
 
     account = Account.get_by_id(user_instance.account_id)
-    is_auto_deposit_detect = account.type == menu_text.olymp_trade_text or account.type == menu_text.pocket_option_text
+    is_auto_deposit_detect = account.type == BrokerName.OLYMP_TRADE.value or account.type == BrokerName.POCKET_OPTION.value
     if (is_auto_deposit_detect and not Account.get_by_id(user_instance.account_id).is_deposited):
         await reject_deposit_postback(user_instance)
     else:
@@ -416,14 +416,14 @@ async def user_handle_media(message: types.Message, user_instance: User):
     if message.text == get_translation(user_instance.language, "contact_manager"):
         await message.answer(get_translation(user_instance.language, "contact_manager_text") + "\n" + config.MANAGER_URL)
     elif user_instance.has_status(UserStatusType.wait_id_input_status):
-        if message.text in [menu_text.olymp_trade_text, menu_text.binarium_text, menu_text.pocket_option_text, menu_text.iq_cent_text]:
-            if message.text == menu_text.olymp_trade_text:
+        if message.text in [BrokerName.OLYMP_TRADE.value, BrokerName.BINARIUM.value, BrokerName.POCKET_OPTION.value, BrokerName.IQ_CENT.value]:
+            if message.text == BrokerName.OLYMP_TRADE.value:
                 user_instance.set_status(UserStatusType.wait_id_input_ot_status)
-            elif message.text == menu_text.binarium_text:
+            elif message.text == BrokerName.BINARIUM.value:
                 user_instance.set_status(UserStatusType.wait_id_input_binarium_status)
-            elif message.text == menu_text.pocket_option_text:
+            elif message.text == BrokerName.POCKET_OPTION.value:
                 user_instance.set_status(UserStatusType.wait_id_input_po_status)
-            elif message.text == menu_text.iq_cent_text:
+            elif message.text == BrokerName.IQ_CENT.value:
                 user_instance.set_status(UserStatusType.wait_id_input_iq_cent_status)
             else:
                 await message.answer(get_translation(user_instance.language, "wrong_id_type"))
@@ -434,21 +434,21 @@ async def user_handle_media(message: types.Message, user_instance: User):
         else:
             await message.answer(get_translation(user_instance.language, "wrong_id_type"))
     elif user_instance.has_status(UserStatusType.wait_id_input_ot_status):
-        await handle_id_input(message, user_instance, is_valid_olymp_trade_id, menu_text.olymp_trade_text)
+        await handle_id_input(message, user_instance, is_valid_olymp_trade_id, BrokerName.OLYMP_TRADE.value)
         if Account.get_by_id(user_instance.account_id).is_registered:
             await accept_registration_postback(user_instance)
         else:
             await reject_registration_postback(user_instance)
     elif user_instance.has_status(UserStatusType.wait_id_input_binarium_status):
-        await handle_id_input(message, user_instance, is_valid_binarium_id, menu_text.binarium_text)
+        await handle_id_input(message, user_instance, is_valid_binarium_id, BrokerName.BINARIUM.value)
     elif user_instance.has_status(UserStatusType.wait_id_input_po_status):
-        await handle_id_input(message, user_instance, is_valid_pocket_option_id, menu_text.pocket_option_text)
+        await handle_id_input(message, user_instance, is_valid_pocket_option_id, BrokerName.POCKET_OPTION.value)
         if Account.get_by_id(user_instance.account_id).is_registered:
             await accept_registration_postback(user_instance)
         else:
             await reject_registration_postback(user_instance)
     elif user_instance.has_status(UserStatusType.wait_id_input_iq_cent_status):
-        await handle_id_input(message, user_instance, is_valid_iq_cent_id, menu_text.iq_cent_text)
+        await handle_id_input(message, user_instance, is_valid_iq_cent_id, BrokerName.IQ_CENT.value)
     elif message.text == get_translation(user_instance.language, "vip_status_info"):
         if user_instance.has_status(UserStatusType.deposit_status):
             await open_menu(message, get_vip_markup(user_instance.language),
@@ -774,8 +774,7 @@ def main():
 
     multiprocessing.Process(target=analyze_loop, args=(analyze_pairs, pds, symbols, exchanges, periods)).start()
     multiprocessing.Process(target=signals_message_sender_controller).start()
-    # now callback appi must run in separate terminal
-    # multiprocessing.Process(target=flask_main).start() 
+    multiprocessing.Process(target=start_api).start() 
 
     executor.start_polling(dp, skip_updates=True)
 

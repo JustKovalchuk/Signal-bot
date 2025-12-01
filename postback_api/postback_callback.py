@@ -5,7 +5,7 @@ import config
 from utils.bot_utils import accept_registration_postback, accept_deposit_postback
 from postback_api.models.account_model import Account
 from users.user import User
-import menu_text
+from menu_text import BrokerName
 
 postback_callback_bp = Blueprint("postback_callback", __name__)
 
@@ -26,7 +26,7 @@ async def get_po_data():
         event_type = "registration" if is_registration else ("deposit" if is_deposit else "unknown")
         print(f"Webhook: {event_type}, trader_id: {trader_id}, total_deposit: {total_deposit}")
 
-        account = Account(trader_id, menu_text.pocket_option_text)
+        account = Account(trader_id, BrokerName.POCKET_OPTION.value)
         account.create_if_not_exists()
 
         account = Account.get_by_id(account.id)
@@ -69,7 +69,7 @@ async def get_ot_register_data():
         users: list[User] = User.get_users_with_account_id(trader_id)
         print(f"Webhook OlympTrade (Kingfin): registration, trader_id: {trader_id}")
 
-        account = Account(trader_id, menu_text.olymp_trade_text)
+        account = Account(trader_id, BrokerName.OLYMP_TRADE.value)
         account.create_if_not_exists()
 
         account = Account.get_by_id(account.id)
@@ -100,7 +100,7 @@ async def get_ot_deposit_data():
         users: list[User] = User.get_users_with_account_id(trader_id)
         print(f"Webhook OlympTrade (Kingfin): deposit, trader_id: {trader_id}, current_deposit: {current_deposit}")
 
-        account = Account(trader_id, menu_text.olymp_trade_text)
+        account = Account(trader_id, BrokerName.OLYMP_TRADE.value)
         account.create_if_not_exists()
 
         account = Account.get_by_id(account.id)
@@ -133,7 +133,7 @@ async def get_ot_first_deposit_data():
         users: list[User] = User.get_users_with_account_id(trader_id)
         print(f"Webhook OlympTrade (Kingfin): first_deposit, trader_id: {trader_id}, current_deposit: {current_deposit}")
 
-        account = Account(trader_id, menu_text.olymp_trade_text)
+        account = Account(trader_id, BrokerName.OLYMP_TRADE.value)
         account.create_if_not_exists()
 
         account = Account.get_by_id(account.id)
